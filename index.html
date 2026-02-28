@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Level Coin Clicker - Energy Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0c12;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            color: #fff;
+            position: relative;
+        }
+
+        /* Tepadagi menyu tugmasi */
+        .menu-toggle {
+            position: fixed;
+            top: 20px;
+            right: 30px;
+            font-size: 2.5rem;
+            color: #ffd966;
+            cursor: pointer;
+            z-index: 1001;
+            text-shadow: 0 0 15px gold;
+            transition: transform 0.2s;
+        }
+        .menu-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        /* Yon panel (menyu) */
+        .side-menu {
+            position: fixed;
+            top: 0;
+            right: -350px;
+            width: 320px;
+            height: 100%;
+            background: rgba(20, 25, 38, 0.95);
+            backdrop-filter: blur(12px);
+            box-shadow: -5px 0 30px rgba(0,0,0,0.8);
+            padding: 20px;
+            transition: right 0.3s ease;
+            z-index: 1002;
+            overflow-y: auto;
+            color: #eee;
+            border-left: 1px solid rgba(255,215,0,0.2);
+        }
+        .side-menu.open {
+            right: 0;
+        }
+        .menu-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+        }
+        .menu-header h2 {
+            color: #ffd966;
+            font-size: 1.5rem;
+        }
+        .close-btn {
+            font-size: 2rem;
+            cursor: pointer;
+            color: #aaa;
+        }
+        .close-btn:hover {
+            color: gold;
+        }
+        .menu-section {
+            margin-bottom: 30px;
+        }
+        .menu-section h3 {
+            color: #ffd966;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+        /* Haridlar ro'yxati */
+        .upgrade-item {
+            background: rgba(255,255,255,0.05);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255,215,0,0.2);
+        }
+        .upgrade-info {
+            flex: 1;
+        }
+        .upgrade-name {
+            font-weight: bold;
+            color: #ffd966;
+        }
+        .upgrade-cost {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+        .upgrade-btn {
+            background: rgba(255,215,0,0.2);
+            border: none;
+            color: gold;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .upgrade-btn:not(:disabled):hover {
+            background: rgba(255,215,0,0.4);
+            transform: scale(1.05);
+        }
+        .upgrade-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        /* Yutuqlar ro'yxati */
+        .achievement-item {
+            background: rgba(255,255,255,0.03);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .achievement-name {
+            color: #ddd;
+        }
+        .achievement-reward {
+            color: gold;
+            font-weight: bold;
+        }
+        .achievement-claimed {
+            color: #4caf50;
+            font-weight: bold;
+        }
+
+        /* Statistika paneli */
+        .stats {
+            display: flex;
+            gap: 3rem;
+            background: rgba(255,255,255,0.03);
+            padding: 1.5rem 3rem;
+            border-radius: 80px;
+            box-shadow: 0 20px 40px -15px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,215,0,0.1) inset;
+            backdrop-filter: blur(8px);
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .level-box, .count-box, .energy-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .level-label, .count-label, .energy-label {
+            font-size: 0.85rem;
+            letter-spacing: 3px;
+            color: #9a9a9a;
+            margin-bottom: 5px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+        }
+        .level-value, .count-value, .energy-value {
+            font-size: 4rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #f5b301, #ffd966);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            filter: drop-shadow(0 0 20px rgba(255,215,0,0.4));
+        }
+        .count-value, .energy-value {
+            font-size: 3.5rem;
+        }
+        .energy-value {
+            font-size: 3rem;
+        }
+        .coin-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            vertical-align: middle;
+            filter: drop-shadow(0 0 8px gold);
+        }
+        
+        /* Energiya chizig'i */
+        .energy-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            margin-top: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(255,215,0,0.2);
+        }
+        .energy-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #4caf50, #8bc34a);
+            border-radius: 10px;
+            transition: width 0.2s ease;
+            box-shadow: 0 0 15px #4caf80;
+        }
+
+        /* Restart tugmasi */
+        .restart-btn {
+            background: none;
+            border: none;
+            color: #ffd966;
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            cursor: pointer;
+            padding: 0.6rem 1.8rem;
+            margin-bottom: 2.5rem;
+            transition: all 0.2s;
+            text-shadow: 0 0 15px rgba(255,215,0,0.5);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            opacity: 0.9;
+        }
+        .restart-btn:hover {
+            opacity: 1;
+            transform: scale(1.05);
+            text-shadow: 0 0 25px #ffd966;
+        }
+        .restart-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Tanga konteyneri */
+        .coin-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 2.2rem;
+            filter: drop-shadow(0 0 40px rgba(255,215,0,0.3));
+        }
+        .coin-img {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            cursor: pointer;
+            transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.3), filter 0.2s;
+            border-radius: 50%;
+            animation: float 7s infinite ease-in-out;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .coin-img.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+            filter: grayscale(50%) !important;
+        }
+        .coin-img:active:not(.disabled) {
+            transform: scale(0.93);
+        }
+        /* Aylanish effekti */
+        .coin-img.rotate {
+            transform: rotate(360deg);
+        }
+        @keyframes float {
+            0%,100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        /* Info matni */
+        .info-text {
+            color: #7e7e7e;
+            font-size: 1rem;
+            letter-spacing: 1px;
+            background: rgba(255,255,255,0.02);
+            padding: 0.7rem 1.8rem;
+            border-radius: 60px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        /* +X animatsiyasi */
+        .plus-one {
+            position: absolute;
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, #ffd966, #f5b301);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px #ffb700, 0 0 60px #ffaa00;
+            pointer-events: none;
+            z-index: 1000;
+            white-space: nowrap;
+            animation: floatUpGold 1s ease-out forwards;
+            filter: drop-shadow(0 0 15px gold);
+        }
+        @keyframes floatUpGold {
+            0% { opacity:1; transform:translateY(0) scale(0.8); }
+            50% { opacity:1; transform:translateY(-80px) scale(1.3); }
+            100% { opacity:0; transform:translateY(-180px) scale(2); }
+        }
+
+        /* Levelga mos ranglar (soya 20px) */
+        .coin-img.level-1  { filter: drop-shadow(0 0 20px gold) hue-rotate(0deg); }
+        .coin-img.level-2  { filter: drop-shadow(0 0 20px gold) hue-rotate(21deg); }
+        .coin-img.level-3  { filter: drop-shadow(0 0 20px gold) hue-rotate(42deg); }
+        .coin-img.level-4  { filter: drop-shadow(0 0 20px gold) hue-rotate(63deg); }
+        .coin-img.level-5  { filter: drop-shadow(0 0 20px gold) hue-rotate(84deg); }
+        .coin-img.level-6  { filter: drop-shadow(0 0 20px gold) hue-rotate(105deg); }
+        .coin-img.level-7  { filter: drop-shadow(0 0 20px gold) hue-rotate(126deg); }
+        .coin-img.level-8  { filter: drop-shadow(0 0 20px gold) hue-rotate(147deg); }
+        .coin-img.level-9  { filter: drop-shadow(0 0 20px gold) hue-rotate(168deg); }
+        .coin-img.level-10 { filter: drop-shadow(0 0 20px gold) hue-rotate(189deg); }
+        .coin-img.level-11 { filter: drop-shadow(0 0 20px gold) hue-rotate(210deg); }
+        .coin-img.level-12 { filter: drop-shadow(0 0 20px gold) hue-rotate(231deg); }
+        .coin-img.level-13 { filter: drop-shadow(0 0 20px gold) hue-rotate(252deg); }
+        .coin-img.level-14 { filter: drop-shadow(0 0 20px gold) hue-rotate(273deg); }
+        .coin-img.level-15 { filter: drop-shadow(0 0 20px gold) hue-rotate(294deg); }
+        .coin-img.level-16 { filter: drop-shadow(0 0 20px gold) hue-rotate(315deg); }
+        .coin-img.level-17 { filter: drop-shadow(0 0 20px gold) hue-rotate(336deg); }
+
+        /* Firework zarrachalari */
+        .firework-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 999;
+            animation: firework 1s ease-out forwards;
+        }
+        @keyframes firework {
+            0% { opacity:1; transform: translate(0,0) scale(1); }
+            100% { opacity:0; transform: translate(var(--tx), var(--ty)) scale(0.2); }
+        }
+
+        /* Responsive */
+        @media (max-width: 700px) {
+            .stats { gap:2rem; padding:1.2rem 2rem; }
+            .level-value { font-size:3rem; }
+            .count-value { font-size:2.6rem; }
+            .energy-value { font-size:2.2rem; }
+            .coin-img { max-width:280px; }
+            .restart-btn { font-size:1.2rem; }
+            .plus-one { font-size:1.8rem; }
+            .coin-icon { width:20px; height:20px; }
+            .side-menu { width: 280px; }
+        }
+        @media (max-width: 500px) {
+            .stats { flex-direction: column; gap:1rem; border-radius:50px; padding:1.2rem 1.5rem; }
+            .level-value, .count-value, .energy-value { font-size:2.5rem; }
+            .coin-img { max-width:220px; }
+        }
+
+        /* Energiya tiklanish animatsiyasi */
+        .energy-pulse {
+            animation: energyPulse 1s ease;
+        }
+        @keyframes energyPulse {
+            0% { text-shadow: 0 0 5px #4caf50; }
+            50% { text-shadow: 0 0 20px #4caf50; }
+            100% { text-shadow: 0 0 5px #4caf50; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Tepadagi menyu tugmasi -->
+    <div class="menu-toggle" onclick="toggleMenu()">☰</div>
+
+    <!-- Yon panel (menyu) -->
+    <div id="sideMenu" class="side-menu">
+        <div class="menu-header">
+            <h2>Menyu</h2>
+            <span class="close-btn" onclick="toggleMenu()">×</span>
+        </div>
+        <div class="menu-section">
+            <h3>Haridlar</h3>
+            <div id="upgradesList"></div>
+        </div>
+        <div class="menu-section">
+            <h3>Yutiqlar</h3>
+            <div id="achievementsList"></div>
+        </div>
+    </div>
+
+    <!-- Asosiy kontent -->
+    <div class="stats">
+        <div class="level-box">
+            <span class="level-label">LEVEL</span>
+            <span class="level-value" id="levelDisplay">1</span>
+        </div>
+        <div class="count-box">
+            <span class="count-label">
+                <img src="pngwing.com.png" alt="Coin" class="coin-icon">
+                COINS
+            </span>
+            <span class="count-value" id="coinDisplay">0</span>
+        </div>
+        <div class="energy-box">
+            <span class="energy-label">
+                ⚡ ENERGY
+            </span>
+            <span class="energy-value" id="energyDisplay">16</span>
+            <div class="energy-bar-container">
+                <div class="energy-bar-fill" id="energyBar" style="width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <button class="restart-btn" onclick="restartGame()">⟲ RESTART</button>
+
+    <div class="coin-wrapper">
+        <img src="pngwing.com.png" alt="Coin" class="coin-img" onclick="handleCoinClick(event)" id="coinImage">
+    </div>
+
+    <div class="info-text">Har 100 bosishda level oshadi | 16 marta energiya yetadi | 1 soniyada 1 energiya tiklanadi</div>
+
+    <script>
+        // O'zgaruvchilar
+        let totalClicks = 0;
+        let coins = 0;
+        let clickValue = 1;
+        let currentLevel = 1;
+        
+        // Energiya tizimi
+        const MAX_ENERGY = 16;
+        let currentEnergy = MAX_ENERGY;
+
+        // Yangilanishlar (6 ta)
+        const upgrades = [
+            { id: 0, name: '1-darajali', cost: 50, purchased: false },
+            { id: 1, name: '2-darajali', cost: 100, purchased: false },
+            { id: 2, name: '3-darajali', cost: 150, purchased: false },
+            { id: 3, name: '4-darajali', cost: 200, purchased: false },
+            { id: 4, name: '5-darajali', cost: 250, purchased: false },
+            { id: 5, name: '6-darajali', cost: 300, purchased: false }
+        ];
+
+        // Yutuqlar
+        const achievements = [
+            { level: 2, reward: 20, claimed: false },
+            { level: 6, reward: 20, claimed: false },
+            { level: 8, reward: 20, claimed: false }
+        ];
+
+        // DOM elementlar
+        const levelDisplay = document.getElementById('levelDisplay');
+        const coinDisplay = document.getElementById('coinDisplay');
+        const energyDisplay = document.getElementById('energyDisplay');
+        const energyBar = document.getElementById('energyBar');
+        const coinImg = document.getElementById('coinImage');
+        const upgradesList = document.getElementById('upgradesList');
+        const achievementsList = document.getElementById('achievementsList');
+
+        // Menyu funksiyasi
+        function toggleMenu() {
+            document.getElementById('sideMenu').classList.toggle('open');
+        }
+
+        // Displeyni yangilash
+        function updateDisplay() {
+            coinDisplay.textContent = coins;
+            levelDisplay.textContent = currentLevel;
+            energyDisplay.textContent = currentEnergy;
+            
+            // Energiya chizig'ini yangilash (foizda)
+            const energyPercent = (currentEnergy / MAX_ENERGY) * 100;
+            energyBar.style.width = energyPercent + '%';
+            
+            // Energiya rangi o'zgarishi (kamayganda qizilroq)
+            if (currentEnergy <= 5) {
+                energyBar.style.background = 'linear-gradient(90deg, #ff6b6b, #ff8a8a)';
+            } else if (currentEnergy <= 10) {
+                energyBar.style.background = 'linear-gradient(90deg, #ffb347, #ffa07a)';
+            } else {
+                energyBar.style.background = 'linear-gradient(90deg, #4caf50, #8bc34a)';
+            }
+            
+            // Energiya tugagan bo'lsa, coin bosishni o'chirish
+            if (currentEnergy <= 0) {
+                coinImg.classList.add('disabled');
+            } else {
+                coinImg.classList.remove('disabled');
+            }
+            
+            updateUpgradesList();
+            updateAchievementsList();
+        }
+
+        // Levelni tekshirish va yutuqlarni berish
+        function checkLevel() {
+            const newLevel = Math.floor(totalClicks / 100) + 1;
+            if (newLevel > currentLevel) {
+                currentLevel = newLevel;
+                levelDisplay.textContent = currentLevel;
+                applyLevelColor();
+
+                // Firework (level oshganda)
+                const rect = coinImg.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2 + window.scrollX;
+                const centerY = rect.top + rect.height / 2 + window.scrollY;
+                createFirework(centerX, centerY);
+
+                // Yutuqlarni tekshirish
+                achievements.forEach(ach => {
+                    if (ach.level === currentLevel && !ach.claimed) {
+                        coins += ach.reward;
+                        ach.claimed = true;
+                        updateDisplay();
+                    }
+                });
+            }
+        }
+
+        // Levelga mos rang
+        function applyLevelColor() {
+            coinImg.className = 'coin-img';
+            const levelClass = `level-${((currentLevel - 1) % 17) + 1}`;
+            coinImg.classList.add(levelClass);
+        }
+
+        // Yangilanishlar ro'yxatini ko'rsatish
+        function updateUpgradesList() {
+            upgradesList.innerHTML = '';
+            upgrades.forEach((up, index) => {
+                const item = document.createElement('div');
+                item.className = 'upgrade-item';
+                item.innerHTML = `
+                    <div class="upgrade-info">
+                        <div class="upgrade-name">${up.name}</div>
+                        <div class="upgrade-cost">Narxi: ${up.cost} tanga</div>
+                    </div>
+                    <button class="upgrade-btn" ${up.purchased ? 'disabled' : ''} onclick="buyUpgrade(${index})">
+                        ${up.purchased ? 'Sotib olingan' : 'Sotib olish'}
+                    </button>
+                `;
+                upgradesList.appendChild(item);
+            });
+        }
+
+        // Yangilanish sotib olish
+        function buyUpgrade(index) {
+            const up = upgrades[index];
+            if (up.purchased) return;
+            if (coins >= up.cost) {
+                coins -= up.cost;
+                up.purchased = true;
+                clickValue += 1;
+                
+                // Yangilanish sotib olinganda energiya to'ldiriladi
+                currentEnergy = MAX_ENERGY;
+                
+                updateDisplay();
+            } else {
+                alert('Tanga yetarli emas!');
+            }
+        }
+
+        // Yutuqlar ro'yxatini ko'rsatish
+        function updateAchievementsList() {
+            achievementsList.innerHTML = '';
+            achievements.forEach(ach => {
+                const item = document.createElement('div');
+                item.className = 'achievement-item';
+                const status = ach.claimed ? '✅' : '❌';
+                const achieved = ach.level <= currentLevel ? ' (erishilgan)' : '';
+                item.innerHTML = `
+                    <div class="achievement-name">Level ${ach.level} ga yetish ${achieved}</div>
+                    <div class="achievement-reward">+${ach.reward}</div>
+                    <div class="achievement-claimed">${status}</div>
+                `;
+                achievementsList.appendChild(item);
+            });
+        }
+
+        // Energiyani asta-sekin tiklash funksiyasi
+        function startEnergyRegeneration() {
+            setInterval(() => {
+                // Energiya maksimaldan kam bo'lsa, 1 birlik qo'sh
+                if (currentEnergy < MAX_ENERGY) {
+                    currentEnergy++;
+                    updateDisplay();
+                    
+                    // Vizual effekt (energiya tiklanganda)
+                    energyDisplay.classList.add('energy-pulse');
+                    setTimeout(() => {
+                        energyDisplay.classList.remove('energy-pulse');
+                    }, 500);
+                }
+            }, 1000); // Har 1 soniyada 1 marta ishlaydi
+        }
+
+        // Energiyani qayta tiklash funksiyasi (agar kerak bo'lsa)
+        function refillEnergy() {
+            currentEnergy = MAX_ENERGY;
+            updateDisplay();
+        }
+
+        // Tanga bosilganda
+        function handleCoinClick(event) {
+            // Energiya tekshiruvi
+            if (currentEnergy <= 0) {
+                alert('Energiya tugadi! Biroz kuting yoki yangilanish sotib oling.');
+                return;
+            }
+            
+            // Energiyani kamaytirish
+            currentEnergy--;
+            
+            totalClicks++;
+            coins += clickValue;
+            updateDisplay();
+
+            // Qisqa muddatli qizil soya + level rangi
+            coinImg.style.filter = `drop-shadow(0px 0px 40px orangered) hue-rotate(${(currentLevel - 1) * 21}deg)`;
+            setTimeout(() => {
+                applyLevelColor();
+            }, 150);
+
+            // Aylanish effekti
+            coinImg.classList.add('rotate');
+            setTimeout(() => {
+                coinImg.classList.remove('rotate');
+            }, 150);
+
+            checkLevel();
+
+            // +X ni bosilgan joydan chiqarish
+            createPlusOneAt(event.clientX, event.clientY);
+            
+            // Energiya tugagan bo'lsa, maxsus effekt
+            if (currentEnergy === 0) {
+                coinImg.style.filter = 'grayscale(80%)';
+                // Qizil miltillash
+                coinImg.style.animation = 'none';
+                setTimeout(() => {
+                    coinImg.style.animation = 'float 7s infinite ease-in-out';
+                }, 100);
+            }
+        }
+
+        // +X yaratish (clickValue ga qarab)
+        function createPlusOneAt(clientX, clientY) {
+            const scrollX = window.scrollX;
+            const scrollY = window.scrollY;
+            const x = clientX + scrollX;
+            const y = clientY + scrollY;
+
+            const el = document.createElement('div');
+            el.className = 'plus-one';
+            el.textContent = '+' + clickValue;  // clickValue ga qarab +1, +2, ...
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            document.body.appendChild(el);
+
+            el.addEventListener('animationend', () => {
+                el.remove();
+            });
+        }
+
+        // Firework yaratish
+        function createFirework(centerX, centerY) {
+            const particleCount = 30;
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'firework-particle';
+                const hue = Math.random() * 360;
+                particle.style.backgroundColor = `hsl(${hue}, 100%, 60%)`;
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 100 + Math.random() * 150;
+                const tx = Math.cos(angle) * distance + 'px';
+                const ty = Math.sin(angle) * distance + 'px';
+                particle.style.setProperty('--tx', tx);
+                particle.style.setProperty('--ty', ty);
+                particle.style.left = (centerX - 4) + 'px';
+                particle.style.top = (centerY - 4) + 'px';
+                document.body.appendChild(particle);
+                particle.addEventListener('animationend', () => particle.remove());
+            }
+        }
+
+        // Restart
+        function restartGame() {
+            totalClicks = 0;
+            coins = 0;
+            clickValue = 1;
+            currentLevel = 1;
+            currentEnergy = MAX_ENERGY; // Energiyani to'ldirish
+            upgrades.forEach(up => up.purchased = false);
+            achievements.forEach(ach => ach.claimed = false);
+            updateDisplay();
+            applyLevelColor();
+        }
+
+        // Sahifa yuklanganda
+        window.addEventListener('load', () => {
+            applyLevelColor();
+            updateDisplay();
+            startEnergyRegeneration(); // Energiya tiklanishini boshlash
+        });
+    </script>
+</body>
+</html>
